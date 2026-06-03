@@ -1,4 +1,5 @@
 import SwiftUI
+import SpriteKit
 
 struct ContentView: View {
     @StateObject private var store = HabitStore()
@@ -147,8 +148,7 @@ struct RunwayView: View {
                         onTap: { onTapHabit(habit) },
                         onPlayAgain: { onPlayAgain(habit) }
                     )
-                    .containerRelativeFrame(.vertical, count: 2, spacing: 18)
-                    .frame(minHeight: 315)
+                    .frame(maxWidth: .infinity)
                 }
                 Spacer(minLength: 92)
             }
@@ -188,8 +188,39 @@ struct HabitRunwayCard: View {
     }
 
     var body: some View {
-        PixelPanel(background: Color(red: 0.36, green: 0.78, blue: 0.87).opacity(0.88)) {
-            ZStack {
+        PixelPanel(
+            background: Color(red: 0.36, green: 0.78, blue: 0.87).opacity(0.88),
+            horizontalPadding: 0,
+            verticalPadding: 0
+        ) {
+            ZStack(alignment: .topLeading) {
+                VStack {
+                    Spacer(minLength: 92)
+                    HabitTrackScene(
+                        habit: habit,
+                        isCelebrating: isCelebrating,
+                        currentPipeDateText: currentPipeDateText,
+                        landingPipeDateText: landingPipeDateText,
+                        futurePipeDateText: futurePipeDateText,
+                        onTap: onTap
+                    )
+                    .aspectRatio(16.0 / 9.0, contentMode: .fit)
+                    .frame(maxWidth: .infinity)
+                    Spacer(minLength: 72)
+                }
+                .padding(.horizontal, 32)
+                .padding(.vertical, 26)
+                .opacity(habit.isGameOver ? 0 : 1)
+                .zIndex(0)
+
+                if habit.isGameOver {
+                    PixelCatalogImage(asset: .overlayGameOverCracks, mode: .cover)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .allowsHitTesting(false)
+                        .transition(.opacity)
+                        .zIndex(1)
+                }
+
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(alignment: .top) {
                         VStack(alignment: .leading, spacing: 8) {
@@ -202,22 +233,13 @@ struct HabitRunwayCard: View {
 
                     Spacer()
 
-                    HabitTrackScene(
-                        habit: habit,
-                        isCelebrating: isCelebrating,
-                        currentPipeDateText: currentPipeDateText,
-                        landingPipeDateText: landingPipeDateText,
-                        futurePipeDateText: futurePipeDateText,
-                        onTap: onTap
-                    )
-                    .frame(height: 220)
-
                     if habit.isGameOver {
                         HStack(spacing: 12) {
                             PixelText(text: "GAME OVER", size: 15, color: .red)
                             PixelGameButton(title: "PLAY AGAIN", color: .red, action: onPlayAgain)
                                 .frame(maxWidth: 170)
                         }
+                        .zIndex(1)
                     } else if habit.completedToday {
                         PixelText(text: "CLEARED TODAY. NEXT PIPE TOMORROW", size: 9, color: .yellow)
                     } else {
@@ -225,13 +247,13 @@ struct HabitRunwayCard: View {
                             .accessibilityHint("One tap marks this habit as complete for today")
                     }
                 }
+                .padding(.horizontal, 32)
+                .padding(.vertical, 26)
+                .zIndex(2)
 
-                if habit.isGameOver {
-                    PixelCatalogImage(asset: .overlayGameOverCracks, mode: .cover)
-                    .opacity(0.18)
-                    .allowsHitTesting(false)
-                }
             }
+            .aspectRatio(0.72, contentMode: .fit)
+            .frame(maxWidth: .infinity)
         }
     }
 }
@@ -244,91 +266,236 @@ struct HabitTrackScene: View {
     let futurePipeDateText: String
     let onTap: () -> Void
 
-    private let trackScale: CGFloat = 0.78
-    private let avatarSize: CGFloat = 70
-    private var pipeWidth: CGFloat { 104 * trackScale }
-    private var pipeHeight: CGFloat { 158 * trackScale }
-    private let groundHeight: CGFloat = 18
-
-    private var hasCurrentPipe: Bool {
-        habit.currentStreak > 0 && !habit.completedToday
-    }
-
-    private var hasLandingPipeUnderHero: Bool {
-        habit.completedToday
-    }
-
-    private var heroIsOnPipe: Bool {
-        habit.currentStreak > 0
-    }
-
-    private var landingPipeScore: Int {
-        habit.completedToday ? habit.currentStreak : habit.currentStreak + 1
-    }
-
-    private var futurePipeScore: Int {
-        habit.currentStreak + 1
-    }
+    @State private var scene = HabitTrackSKScene()
 
     var body: some View {
-        GeometryReader { proxy in
-            let width = proxy.size.width
-            let height = proxy.size.height
-            let heroX = pipeWidth / 2
-            let nextPipeX = min(width * 0.76, width - pipeWidth / 2)
-            let offscreenRightX = width + pipeWidth
-            let groundY = height - groundHeight
-            let pipeCenterY = groundY - pipeHeight / 2
-            let pipeTopY = groundY - pipeHeight
-            let heroGroundY = groundY - avatarSize / 2
-            let heroPipeY = pipeTopY - avatarSize / 2
-            let heroLift: CGFloat = isCelebrating ? 26 : 0
-            let heroY = (heroIsOnPipe ? heroPipeY : heroGroundY) - heroLift
-
-            ZStack {
-                Rectangle()
-                    .fill(Color.black.opacity(0.18))
-                    .frame(height: groundHeight)
-                    .position(x: width / 2, y: groundY + groundHeight / 2)
-
-                if hasCurrentPipe {
-                    PixelPipe(dateText: currentPipeDateText, score: habit.currentStreak)
-                        .scaleEffect(trackScale)
-                        .frame(width: pipeWidth, height: pipeHeight)
-                        .position(x: heroX, y: pipeCenterY)
-                        .transition(.move(edge: .leading))
-                }
-
-                PixelPipe(dateText: landingPipeDateText, score: landingPipeScore)
-                    .scaleEffect(trackScale)
-                    .frame(width: pipeWidth, height: pipeHeight)
-                    .position(x: hasLandingPipeUnderHero ? heroX : nextPipeX, y: pipeCenterY)
-                    .zIndex(hasLandingPipeUnderHero ? 1 : 0)
-
-                PixelPipe(dateText: futurePipeDateText, score: futurePipeScore)
-                    .scaleEffect(trackScale)
-                    .frame(width: pipeWidth, height: pipeHeight)
-                    .position(x: habit.completedToday ? nextPipeX : offscreenRightX, y: pipeCenterY)
-
-                Button {
-                    guard !habit.completedToday && !habit.isGameOver else { return }
-                    onTap()
-                } label: {
-                    AvatarSprite(avatar: habit.avatar, isGameOver: habit.isGameOver)
-                        .frame(width: avatarSize, height: avatarSize)
-                        .rotationEffect(.degrees(habit.isGameOver ? -24 : 0))
-                        .opacity(1)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(habit.completedToday ? "Habit already cleared today" : "Clear habit \(habit.title)")
-                .position(x: heroX, y: heroY)
-                .zIndex(2)
-            }
-            .clipped()
-            .animation(.spring(response: 0.48, dampingFraction: 0.78), value: habit.completedToday)
-            .animation(.spring(response: 0.48, dampingFraction: 0.78), value: habit.currentStreak)
-            .animation(.easeOut(duration: 0.28), value: isCelebrating)
+        SpriteView(
+            scene: scene,
+            options: [.allowsTransparency]
+        )
+        .allowsHitTesting(false)
+        .onAppear {
+            scene.update(configuration, animated: false)
         }
+        .onChange(of: configuration) { oldValue, newValue in
+            let shouldAnimate = !oldValue.isCompletedToday
+                && newValue.isCompletedToday
+                && newValue.currentStreak == oldValue.currentStreak + 1
+                && newValue.isCelebrating
+            scene.update(newValue, animated: shouldAnimate)
+        }
+        .clipped()
+        .overlay {
+            Rectangle()
+                .stroke(.black, lineWidth: 3)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture {
+            guard !habit.completedToday && !habit.isGameOver else { return }
+            onTap()
+        }
+        .accessibilityLabel(habit.completedToday ? "Habit already cleared today" : "Clear habit \(habit.title)")
+    }
+
+    private var configuration: HabitTrackSKScene.Configuration {
+        .init(
+            avatar: habit.avatar,
+            isGameOver: habit.isGameOver,
+            isCompletedToday: habit.completedToday,
+            isCelebrating: isCelebrating,
+            currentStreak: habit.currentStreak,
+            currentPipeDateText: currentPipeDateText,
+            landingPipeDateText: landingPipeDateText,
+            futurePipeDateText: futurePipeDateText
+        )
+    }
+}
+
+final class HabitTrackSKScene: SKScene {
+    struct Configuration: Equatable {
+        let avatar: HabitAvatar
+        let isGameOver: Bool
+        let isCompletedToday: Bool
+        let isCelebrating: Bool
+        let currentStreak: Int
+        let currentPipeDateText: String
+        let landingPipeDateText: String
+        let futurePipeDateText: String
+    }
+
+    private var configuration: Configuration?
+    private let world = SKNode()
+
+    override init() {
+        super.init(size: CGSize(width: 640, height: 360))
+        scaleMode = .aspectFit
+        backgroundColor = .clear
+        anchorPoint = .zero
+        addChild(world)
+    }
+
+    required init?(coder: NSCoder) {
+        nil
+    }
+
+    func update(_ configuration: Configuration, animated: Bool) {
+        self.configuration = configuration
+        buildScene(configuration: configuration, animated: animated)
+    }
+
+    private func buildScene(configuration: Configuration, animated: Bool) {
+        world.removeAllChildren()
+
+        let pipeWidth = size.width * 0.2
+        let pipeSize = CGSize(width: pipeWidth, height: pipeWidth * 1360 / 392)
+        let heroSize = CGSize(width: size.width * 0.2, height: size.width * 0.2)
+        let previousStreak = max(configuration.currentStreak - (configuration.isCompletedToday ? 1 : 0), 0)
+        let heroPipeIndex = configuration.isCompletedToday ? configuration.currentStreak : previousStreak
+        let leftHeroX = heroSize.width / 2
+        let rightPipeX = size.width - pipeSize.width / 2
+        let rightHeroX = rightPipeX - heroSize.width / 2 + pipeSize.width / 2
+        let groundTopY = 34 + heroSize.height
+        let pipeTopY = size.height * 0.5
+        let pipeCenterY = pipeTopY - pipeSize.height / 2
+        let heroGroundY = groundTopY - heroSize.height / 2
+        let heroPipeY = pipeTopY + heroSize.height / 2
+        let heroOnPipe = heroPipeIndex > 0
+        let heroY = heroOnPipe ? heroPipeY : heroGroundY
+        let shouldAnimateCheckIn = animated && configuration.currentStreak > 0 && !configuration.isGameOver
+
+        if shouldAnimateCheckIn {
+            if previousStreak > 0 {
+                let previousPipe = makePipe(
+                    at: CGPoint(x: leftHeroX, y: pipeCenterY),
+                    size: pipeSize,
+                    dateText: configuration.currentPipeDateText,
+                    score: previousStreak
+                )
+                world.addChild(previousPipe)
+            }
+
+            let landingPipe = makePipe(
+                at: CGPoint(x: rightPipeX, y: pipeCenterY),
+                size: pipeSize,
+                dateText: configuration.landingPipeDateText,
+                score: configuration.currentStreak
+            )
+            world.addChild(landingPipe)
+
+            let startY = previousStreak > 0 ? heroPipeY : heroGroundY
+            addAvatar(
+                at: CGPoint(x: leftHeroX, y: startY),
+                size: heroSize,
+                animateTo: CGPoint(x: rightHeroX, y: heroPipeY),
+                completion: { [weak self] in
+                    self?.buildScene(configuration: configuration, animated: false)
+                }
+            )
+            return
+        }
+
+        if heroPipeIndex > 0 {
+            world.addChild(makePipe(
+                at: CGPoint(x: leftHeroX, y: pipeCenterY),
+                size: pipeSize,
+                dateText: configuration.currentPipeDateText,
+                score: heroPipeIndex
+            ))
+        }
+
+        world.addChild(makePipe(
+            at: CGPoint(x: rightPipeX, y: pipeCenterY),
+            size: pipeSize,
+            dateText: configuration.isCompletedToday ? configuration.futurePipeDateText : configuration.landingPipeDateText,
+            score: heroPipeIndex + 1
+        ))
+
+        addAvatar(at: CGPoint(x: leftHeroX, y: heroY), size: heroSize)
+    }
+
+    private func makePipe(at point: CGPoint, size: CGSize, dateText: String, score: Int) -> SKNode {
+        let container = SKNode()
+        container.position = point
+        container.zPosition = 1
+
+        let pipeNode = sprite(asset: .gameFieldPipeVertical, fallback: UIColor(red: 0.38, green: 0.67, blue: 0.13, alpha: 1), size: size)
+        pipeNode.position = .zero
+        pipeNode.zPosition = 1
+        container.addChild(pipeNode)
+
+        addLabel(dateText, to: container, at: CGPoint(x: 0, y: size.height * 0.43), fontSize: 15, color: .white, zPosition: 2)
+        addLabel("[ \(score) ]", to: container, at: CGPoint(x: 0, y: size.height * 0.21), fontSize: 15, color: .yellow, zPosition: 2)
+
+        return container
+    }
+
+    private func addAvatar(at point: CGPoint, size: CGSize, animateTo destination: CGPoint? = nil, completion: (() -> Void)? = nil) {
+        guard let configuration else { return }
+        let node = sprite(asset: configuration.avatar.asset, fallback: UIColor(configuration.avatar.color), size: size)
+        node.position = point
+        node.zPosition = 4
+        node.zRotation = configuration.isGameOver ? -.pi / 8 : 0
+        world.addChild(node)
+
+        if let destination {
+            let jump = SKAction.sequence([
+                .group([
+                    .moveTo(x: destination.x, duration: 0.46),
+                    .sequence([
+                        .moveTo(y: max(point.y, destination.y) + 38, duration: 0.23),
+                        .moveTo(y: destination.y, duration: 0.23)
+                    ])
+                ])
+            ])
+            jump.timingMode = .easeOut
+            node.run(jump) {
+                completion?()
+            }
+        }
+    }
+
+    private func sprite(asset: PixelAsset, fallback: UIColor, size: CGSize) -> SKSpriteNode {
+        if asset.hasImage {
+            let node = SKSpriteNode(texture: SKTexture(imageNamed: asset.rawValue), size: size)
+            node.texture?.filteringMode = .nearest
+            return node
+        }
+        return SKSpriteNode(color: fallback, size: size)
+    }
+
+    private func addLabel(_ text: String, to parent: SKNode? = nil, at point: CGPoint, fontSize: CGFloat, color: UIColor, zPosition: CGFloat) {
+        let outlineOffsets = [
+            CGPoint(x: -1, y: -1),
+            CGPoint(x: 0, y: -1),
+            CGPoint(x: 1, y: -1),
+            CGPoint(x: -1, y: 0),
+            CGPoint(x: 1, y: 0),
+            CGPoint(x: -1, y: 1),
+            CGPoint(x: 0, y: 1),
+            CGPoint(x: 1, y: 1)
+        ]
+
+        for offset in outlineOffsets {
+            let label = labelNode(text, fontSize: fontSize, color: .black)
+            label.position = CGPoint(x: point.x + offset.x, y: point.y + offset.y - fontSize / 2)
+            label.zPosition = zPosition
+            (parent ?? self).addChild(label)
+        }
+
+        let label = labelNode(text, fontSize: fontSize, color: color)
+        label.position = CGPoint(x: point.x, y: point.y - fontSize / 2)
+        label.zPosition = zPosition + 0.1
+        (parent ?? self).addChild(label)
+    }
+
+    private func labelNode(_ text: String, fontSize: CGFloat, color: UIColor) -> SKLabelNode {
+        let label = SKLabelNode(fontNamed: PixelFont.name)
+        label.text = text
+        label.fontSize = fontSize
+        label.fontColor = color
+        label.horizontalAlignmentMode = .center
+        label.verticalAlignmentMode = .center
+        return label
     }
 }
 
@@ -348,26 +515,19 @@ struct EmptyHabitsView: View {
 
     var body: some View {
         VStack {
-            Spacer(minLength: 64)
+            Spacer(minLength: 32)
             ZStack(alignment: .bottom) {
-                VStack(spacing: 22) {
-                    PixelText(text: "NO\nHABITS.", size: 44, color: .yellow)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.42)
-                        .padding(.horizontal, 18)
-                    PixelText(text: "INSERT COIN\nTO START", size: 20, color: .white)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.5)
-                        .padding(.horizontal, 18)
-                }
-                .frame(maxWidth: 430, minHeight: 420)
+                PixelCatalogImage(asset: .emptyNoHabitsScene, mode: .contain)
+                    .aspectRatio(1024.0 / 1808.0, contentMode: .fit)
+                    .frame(maxWidth: 430)
                 PixelGameButton(title: "INSERT COIN", action: onStart)
-                    .padding(.horizontal, 42)
-                    .padding(.bottom, 34)
+                    .frame(maxWidth: 260)
+                    .padding(.horizontal, 48)
+                    .padding(.bottom, 42)
             }
             .accessibilityElement(children: .combine)
             .accessibilityLabel("No habits. Press Insert Coin to create your first habit.")
-            Spacer(minLength: 64)
+            Spacer(minLength: 32)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

@@ -381,21 +381,23 @@ struct ScoresOverlay: View {
     }
 
     private var medalCase: some View {
-        PixelPanel(background: Color(red: 0.33, green: 0.33, blue: 0.42), asset: .uiPanelDark) {
-            VStack(alignment: .leading, spacing: 12) {
-                PixelText(text: "MEDALS", size: 14, color: .yellow, alignment: .leading)
-                ScrollView(.horizontal) {
-                    HStack(spacing: 12) {
-                        ForEach(MedalTier.allCases) { tier in
-                            let unlocked = unlockedMedal(for: tier)
-                            MedalCard(tier: tier, habitTitle: unlocked?.habitTitle, isUnlocked: unlocked != nil)
-                        }
+        ZStack {
+            PixelCatalogImage(asset: .uiPanelAchievementShowcase, mode: .contain)
+            VStack(spacing: 8) {
+                PixelText(text: "MEDALS", size: 12, color: .yellow)
+                HStack(spacing: 10) {
+                    ForEach(MedalTier.allCases) { tier in
+                        let unlocked = unlockedMedal(for: tier)
+                        MedalCard(tier: tier, habitTitle: unlocked?.habitTitle, isUnlocked: unlocked != nil)
                     }
-                    .padding(.vertical, 4)
                 }
-                .scrollIndicators(.hidden)
             }
+            .padding(.horizontal, 44)
+            .padding(.top, 78)
+            .padding(.bottom, 22)
         }
+        .aspectRatio(1280.0 / 689.0, contentMode: .fit)
+        .frame(maxWidth: .infinity)
     }
 
     private func unlockedMedal(for tier: MedalTier) -> (habitTitle: String, unlockedAt: Date)? {
@@ -569,17 +571,15 @@ struct MedalCard: View {
     var body: some View {
         VStack(spacing: 8) {
             PixelCatalogImage(asset: tier.asset, mode: .contain)
-                .frame(width: 48, height: 48)
+                .frame(width: 34, height: 34)
                 .saturation(isUnlocked ? 1 : 0)
                 .brightness(isUnlocked ? 0 : -0.18)
                 .opacity(isUnlocked ? 1 : 0.42)
-            PixelText(text: tier.rawValue, size: 8, color: isUnlocked ? .yellow : .gray)
-            PixelText(text: isUnlocked ? (habitTitle ?? "").uppercased() : "\(tier.threshold) DAYS", size: 7, color: isUnlocked ? .white : .gray)
+            PixelText(text: tier.rawValue, size: 6, color: .white)
+            PixelText(text: isUnlocked ? (habitTitle ?? "").uppercased() : "\(tier.threshold) DAYS", size: 5, color: .white)
                 .lineLimit(2)
         }
-        .frame(width: 126, height: 126)
-        .background(Color.black.opacity(isUnlocked ? 0.22 : 0.38))
-        .border(.black, width: 3)
+        .frame(maxWidth: .infinity)
         .accessibilityLabel(isUnlocked ? "\(tier.rawValue) medal unlocked" : "\(tier.rawValue) medal locked until \(tier.threshold) days")
     }
 }

@@ -20,6 +20,7 @@ enum PixelAsset: String {
     case uiPanelBlue = "ui_panel_blue"
     case uiPanelOrange = "ui_panel_orange"
     case uiPanelDark = "ui_panel_dark"
+    case uiPanelAchievementShowcase = "ui_panel_achievement_showcase"
     case uiInputTextField = "ui_input_text_field"
     case gameFieldDayBackground = "game_field_day_background"
     case gameFieldCloud = "game_field_cloud"
@@ -28,6 +29,7 @@ enum PixelAsset: String {
     case gameFieldPipeGreen = "game_field_pipe_green"
     case gameFieldPipeTop = "game_field_pipe_top"
     case gameFieldPipeBottom = "game_field_pipe_bottom"
+    case gameFieldPipeVertical = "game_field_pipe_vertical"
     case characterYellowBirdIdle = "character_yellow_bird_idle"
     case characterBlueFishIdle = "character_blue_fish_idle"
     case characterRedDragonIdle = "character_red_dragon_idle"
@@ -131,7 +133,6 @@ struct PixelArtResource {
 
     static let emptyNoHabits = PixelArtResource(name: "ui_empty_no_habits_scene")
     static let manualScrollFrame = PixelArtResource(name: "ui_manual_scroll_frame")
-    static let gameOverOverlay = PixelArtResource(name: "ui_game_over_overlay")
 }
 
 struct PixelArtImage: View {
@@ -219,12 +220,14 @@ struct PixelText: View {
 struct PixelPanel<Content: View>: View {
     var background: Color = Color(red: 0.98, green: 0.78, blue: 0.36)
     var asset: PixelAsset = .uiPanelParchment
+    var horizontalPadding: CGFloat = 32
+    var verticalPadding: CGFloat = 26
     @ViewBuilder let content: Content
 
     var body: some View {
         content
-            .padding(.horizontal, 32)
-            .padding(.vertical, 26)
+            .padding(.horizontal, horizontalPadding)
+            .padding(.vertical, verticalPadding)
             .background(
                 PixelCatalogImage(asset: asset, mode: .fill)
                     .background(background.opacity(asset.hasImage ? 0 : 1))

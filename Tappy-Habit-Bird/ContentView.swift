@@ -15,10 +15,6 @@ struct ContentView: View {
                 .safeAreaPadding(.horizontal, 14)
                 .safeAreaPadding(.top, 8)
 
-            cornerButtons
-                .safeAreaPadding(.horizontal, 14)
-                .safeAreaPadding(.top, 8)
-
             if let activeOverlay {
                 overlayView(activeOverlay)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -30,8 +26,16 @@ struct ContentView: View {
                     store.lastUnlockedMedal = nil
                 }
                 .transition(.scale.combined(with: .opacity))
-                .zIndex(5)
+                .zIndex(7)
             }
+
+            PixelTabBar(selection: tabSelection) { tab in
+                activeOverlay = tab.overlay
+            }
+            .safeAreaPadding(.horizontal, 14)
+            .safeAreaPadding(.bottom, 8)
+            .frame(maxHeight: .infinity, alignment: .bottom)
+            .zIndex(6)
         }
         .task { await store.load() }
         .onChange(of: scenePhase) { _, newPhase in
@@ -78,28 +82,8 @@ struct ContentView: View {
         }
     }
 
-    private var cornerButtons: some View {
-        VStack {
-            HStack {
-                PixelCornerButton(asset: .uiButtonMainNewGame, symbolName: "plus", accessibilityLabel: "Create habit") {
-                    activeOverlay = .newGame
-                }
-                Spacer()
-                PixelCornerButton(asset: .uiButtonMainScores, symbolName: "trophy.fill", accessibilityLabel: "Open High Scores") {
-                    activeOverlay = .scores
-                }
-            }
-            Spacer()
-            HStack {
-                PixelCornerButton(asset: .uiButtonMainManual, symbolName: "book.closed.fill", accessibilityLabel: "Open Game Manual") {
-                    activeOverlay = .manual
-                }
-                Spacer()
-//                PixelCornerButton(asset: .uiButtonMainRefresh, symbolName: "arrow.clockwise", accessibilityLabel: "Refresh daily status") {
-//                    store.refreshCalendarState()
-//                }
-            }
-        }
+    private var tabSelection: MainTab {
+        activeOverlay?.tab ?? .home
     }
 
     @ViewBuilder
@@ -108,9 +92,9 @@ struct ContentView: View {
         case .newGame:
             HabitManagerOverlay(store: store) { activeOverlay = nil }
         case .scores:
-            ScoresOverlay(habits: store.habits) { activeOverlay = nil }
+            ScoresOverlay(habits: store.habits)
         case .manual:
-            ManualOverlay { activeOverlay = nil }
+            ManualOverlay()
         }
     }
 
@@ -129,6 +113,82 @@ private enum GameOverlay {
     case newGame
     case scores
     case manual
+
+    var tab: MainTab {
+        switch self {
+        case .newGame: .newGame
+        case .scores: .scores
+        case .manual: .manual
+        }
+    }
+}
+
+private enum MainTab: CaseIterable, Identifiable {
+    case home
+    case newGame
+    case scores
+    case manual
+
+    var id: Self { self }
+
+    var asset: PixelAsset {
+        switch self {
+        case .home: .uiButtonMainHome
+        case .newGame: .uiButtonMainNewGame
+        case .scores: .uiButtonMainScores
+        case .manual: .uiButtonMainManual
+        }
+    }
+
+    var accessibilityLabel: String {
+        switch self {
+        case .home: "Open Home"
+        case .newGame: "Create Habit"
+        case .scores: "Open High Scores"
+        case .manual: "Open Game Manual"
+        }
+    }
+
+    var overlay: GameOverlay? {
+        switch self {
+        case .home: nil
+        case .newGame: .newGame
+        case .scores: .scores
+        case .manual: .manual
+        }
+    }
+}
+
+private struct PixelTabBar: View {
+    let selection: MainTab
+    let onSelect: (MainTab) -> Void
+
+    var body: some View {
+        HStack(spacing: 18) {
+            ForEach(MainTab.allCases) { tab in
+                Button {
+                    onSelect(tab)
+                } label: {
+                    PixelCatalogImage(asset: tab.asset, mode: .fill)
+                        .frame(width: 54, height: 54)
+                        .overlay {
+                            Rectangle()
+                                .stroke(tab == selection ? Color.yellow : Color.clear, lineWidth: 4)
+                        }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(tab.accessibilityLabel)
+                .accessibilityAddTraits(tab == selection ? .isSelected : [])
+            }
+        }
+        .padding(.horizontal, 22)
+        .padding(.vertical, 10)
+        .background {
+            PixelCatalogImage(asset: .uiTabBarBackground, mode: .fill)
+                .background(Color.black.opacity(PixelAsset.uiTabBarBackground.hasImage ? 0 : 0.72))
+        }
+        .frame(maxWidth: 420)
+    }
 }
 
 struct RunwayView: View {
@@ -225,7 +285,9 @@ struct HabitRunwayCard: View {
                     HStack(alignment: .top) {
                         VStack(alignment: .leading, spacing: 8) {
                             PixelText(text: habit.title.uppercased(), size: 12, alignment: .leading)
-                                .lineLimit(2)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.35)
+                                .allowsTightening(true)
                             CategoryBadge(category: habit.category, textColor: .white)
                         }
                         Spacer()

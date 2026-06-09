@@ -15,12 +15,12 @@ struct HabitManagerOverlay: View {
     private var validationMessage: String? {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty { return "Enter a quest name." }
-        if trimmed.count > 24 { return "Keep the name under 24 characters." }
+        if trimmed.count > 48 { return "Keep the name under 48 characters." }
         return nil
     }
 
     var body: some View {
-        OverlayShell(title: "NEW GAME", onClose: onClose) {
+        OverlayShell(title: "NEW GAME") {
             ScrollView {
                 VStack(spacing: 18) {
                     form
@@ -81,8 +81,8 @@ struct HabitManagerOverlay: View {
                             }
                         }
                         .onChange(of: title) { _, newValue in
-                            if newValue.count > 24 {
-                                title = String(newValue.prefix(24))
+                            if newValue.count > 48 {
+                                title = String(newValue.prefix(48))
                             }
                         }
                 }
@@ -140,7 +140,7 @@ struct HabitManagerOverlay: View {
                 PixelText(text: "QUICK START", size: 13, color: .yellow, alignment: .leading)
                 ForEach(HabitTemplate.starterPack.prefix(20)) { template in
                     Button {
-                        title = String(template.title.prefix(24))
+                        title = String(template.title.prefix(48))
                         category = template.category
                         avatar = .yellowBird
                         titleFocused = false
@@ -149,7 +149,9 @@ struct HabitManagerOverlay: View {
                             PixelCatalogImage(asset: template.category.asset, mode: .contain)
                                 .frame(width: 24, height: 24)
                             PixelText(text: template.title.uppercased(), size: 8, alignment: .leading)
-                                .lineLimit(2)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.35)
+                                .allowsTightening(true)
                             Spacer()
                             Image(systemName: "plus.square.fill")
                         }
@@ -177,6 +179,9 @@ struct HabitManagerOverlay: View {
                                 .frame(width: 44, height: 44)
                             VStack(alignment: .leading, spacing: 5) {
                                 PixelText(text: habit.title.uppercased(), size: 10, alignment: .leading)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.35)
+                                    .allowsTightening(true)
                                 PixelText(text: "\(habit.category.rawValue.uppercased())  BEST \(habit.bestStreak)", size: 7, alignment: .leading)
                             }
                             .foregroundStyle(.white)
@@ -342,10 +347,9 @@ struct CategoryDropdown: View {
 
 struct ScoresOverlay: View {
     let habits: [Habit]
-    let onClose: () -> Void
 
     var body: some View {
-        OverlayShell(title: "HIGH SCORES", onClose: onClose) {
+        OverlayShell(title: "HIGH SCORES") {
             ScrollView {
                 VStack(spacing: 18) {
                     scoreSummary
@@ -367,7 +371,9 @@ struct ScoresOverlay: View {
                     ForEach(habits.sorted { $0.bestStreak > $1.bestStreak }) { habit in
                         HStack {
                                 PixelText(text: habit.title.uppercased(), size: 8, alignment: .leading)
-                                    .lineLimit(2)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.35)
+                                    .allowsTightening(true)
                             Spacer()
                             PixelText(text: "CURRENT \(habit.currentStreak)", size: 7)
                             PixelText(text: "BEST \(habit.bestStreak)", size: 7)
@@ -577,7 +583,9 @@ struct MedalCard: View {
                 .opacity(isUnlocked ? 1 : 0.42)
             PixelText(text: tier.rawValue, size: 6, color: .white)
             PixelText(text: isUnlocked ? (habitTitle ?? "").uppercased() : "\(tier.threshold) DAYS", size: 5, color: .white)
-                .lineLimit(2)
+                .lineLimit(1)
+                .minimumScaleFactor(0.35)
+                .allowsTightening(true)
         }
         .frame(maxWidth: .infinity)
         .accessibilityLabel(isUnlocked ? "\(tier.rawValue) medal unlocked" : "\(tier.rawValue) medal locked until \(tier.threshold) days")
@@ -585,10 +593,8 @@ struct MedalCard: View {
 }
 
 struct ManualOverlay: View {
-    let onClose: () -> Void
-
     var body: some View {
-        OverlayShell(title: "GAME MANUAL", onClose: onClose) {
+        OverlayShell(title: "GAME MANUAL") {
             ScrollView {
                 ZStack {
                     PixelCatalogImage(asset: .overlayManualScroll, mode: .cover)
@@ -657,7 +663,6 @@ struct MedalUnlockOverlay: View {
 
 struct OverlayShell<Content: View>: View {
     let title: String
-    let onClose: () -> Void
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -668,16 +673,13 @@ struct OverlayShell<Content: View>: View {
                 .opacity(0.6)
                 .blur(radius: 1)
             VStack(spacing: 14) {
-                HStack {
-                    PixelText(text: title, size: 17, color: .yellow, alignment: .leading)
-                    Spacer()
-                    PixelCornerButton(asset: .uiButtonCorner, symbolName: "xmark", accessibilityLabel: "Close \(title)", action: onClose)
-                }
+                PixelText(text: title, size: 17, color: .yellow, alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 content
             }
             .padding(.horizontal, 18)
             .safeAreaPadding(.top, 12)
-            .safeAreaPadding(.bottom, 8)
+            .safeAreaPadding(.bottom, 88)
             .frame(maxWidth: 720)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }

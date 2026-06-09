@@ -10,12 +10,14 @@ enum PixelImageFillMode {
 
 enum PixelAsset: String {
     case uiButtonCorner = "ui_button_corner"
+    case uiButtonMainHome = "ui_button_main_home"
     case uiButtonMainNewGame = "ui_button_main_new_game"
     case uiButtonMainScores = "ui_button_main_scores"
     case uiButtonMainManual = "ui_button_main_manual"
     case uiButtonMainRefresh = "ui_button_main_refresh"
     case uiButtonPrimary = "ui_button_primary"
     case uiButtonDanger = "ui_button_danger"
+    case uiTabBarBackground = "ui_tab_bar_background"
     case uiPanelParchment = "ui_panel_parchment"
     case uiPanelBlue = "ui_panel_blue"
     case uiPanelOrange = "ui_panel_orange"
